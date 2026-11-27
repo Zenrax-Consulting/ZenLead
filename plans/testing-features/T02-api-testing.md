@@ -2,6 +2,8 @@
 
 **Branch:** `test/api` · **Size:** M · **Depends on:** T00
 
+**Status (2026-11-28):** §1, §2, §3 and §5 are implemented: the inventory and its tests, contract tests in `ZenLead.Tests/Api/Contracts/`, the OpenAPI snapshot, and `.http` coverage. §4 (black-box Playwright) is split into a follow-up PR that waits for T07's `ZenLead.E2E` project, so the two don't collide over its skeleton and fixtures. Where the API differs from the expectations below, the tests pin today's behaviour, and the gaps are listed in [docs/testing/api-contract-findings.md](../../docs/testing/api-contract-findings.md) for F29. That doc also lists three spec assumptions that were wrong (F-05 auth response shape, F-07 activation is 409 not 400, F-08 bad unsubscribe token is 404 not 400) and that `logout` doesn't exist (F-11). The inventory's shape is documented in [docs/testing/endpoint-inventory.md](../../docs/testing/endpoint-inventory.md).
+
 ## Goal
 Every `/api/v1` endpoint has HTTP-level tests for its contract: status codes, response shape, validation errors, paging, auth requirement and a cross-workspace case. There are two layers:
 1. **In-process (xUnit + `ApiFactory`)**: fast, runs on every PR, and owns the detail.
