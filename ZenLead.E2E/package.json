@@ -1,0 +1,25 @@
+{
+  "name": "zenlead-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "ZenLead end-to-end tests (Playwright + TypeScript). See README.md.",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:critical": "playwright test --grep @critical",
+    "test:start": "cross-env E2E_START=1 playwright test",
+    "servers": "node scripts/servers.mjs",
+    "env": "playwright test --list --reporter=null --pass-with-no-tests",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "azurite": "^3.38.0",
+    "cross-env": "^10.1.0",
+    "dotenv": "^18.0.10",
+    "typescript": "^7.0.2"
+  }
+}
