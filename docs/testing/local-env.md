@@ -41,7 +41,7 @@ tools\local-env\seed.ps1 -Scenario gate2    # sign in at http://localhost:4301 w
 | SPA dev server (Development) | https 52618 | the SPA proxy (`npm start`) |
 | Published app (SPA + API) | http 5200 (`-Port`) | `start-app.ps1 -Published` |
 | Seed API (E2E) / its SPA | http 5198 / http 4301 (`-ApiPort` / `-SpaPort`) | `seed.ps1` |
-| E2E API / SPA for Playwright | http 5199 / http 4300 | T07 runner (`E2E_START=1`), Gate 1 rehearsal |
+| E2E API / SPA for Playwright | http 5199 / http 4300 | `ZenLead.E2E` (`E2E_START=1` or `npm run servers`), Gate 1 rehearsal |
 | Azurite blob / queue / table | 10000 / 10001 / 10002 | `start-deps.ps1` |
 
 `seed.ps1` deliberately avoids 5199/4300 so a manual session can run next to a Playwright run.
@@ -56,7 +56,7 @@ tools\local-env\seed.ps1 -Scenario gate2    # sign in at http://localhost:4301 w
 | `ZenLeadPublished` | `start-app.ps1 -Published` (`-Database` to change) | `POST /api/v1/test/reset` on the published port, or `reset-db.ps1 -Name ZenLeadPublished` |
 | `ZenLeadPerf` | T06 load tests (`start-app.ps1 -Published -Database ZenLeadPerf`) | T06 tooling |
 
-Integration tests (T03) create their own throwaway databases.
+Integration tests (`ZenLead.IntegrationTests`, T03) create a `ZenLeadIT_{guid}` database per test class and drop it afterwards.
 
 ## Which configuration each mode uses
 
@@ -66,7 +66,7 @@ Integration tests (T03) create their own throwaway databases.
 | Seed (`seed.ps1`) | E2E | `appsettings.E2E.json` + environment variables generated per run (no user-secrets) | `Pickup` → `.local-env/seed-mail/` | fakes | recorded; run them with `/api/v1/test/jobs/*` |
 | Published (`-Published`) | E2E (default) | publish output's `appsettings*.json` + generated env vars | `Pickup` → `.local-env/published-mail/` | fakes | recorded |
 | Published (`-Published -Environment Production`) | Production | publish output + env vars **you** set first (the script lists missing ones) | SendGrid, `Sending:Mode` forced to `Restricted` | real OpenAI and PDL | Hangfire |
-| Playwright (T07) | E2E | `appsettings.E2E.json` + runner env vars | `Pickup` → `.e2e/mail/` | fakes | recorded |
+| Playwright (T07, `ZenLead.E2E/`) | E2E | `appsettings.E2E.json` + runner env vars (`ZenLead.E2E/.env.e2e`) | `Pickup` → `.e2e/mail/` | fakes | recorded |
 
 In the E2E modes background work doesn't run by itself. Drive it from the console, for example after a CSV upload:
 
@@ -106,7 +106,7 @@ The inbound secret travels **in the query string**, so keep request-URL logging 
 ## Local test layers (the order to run them)
 
 1. **Pre-commit (seconds):** `dotnet build ZenLead.slnx`, then `dotnet test ZenLead.Tests --filter "Category!=Integration&Category!=Azurite&Category!=Performance&Category!=Live"`, then `cd ZenLead.Client; npx ng test --watch=false` (or only the touched specs).
-2. **Pre-PR (minutes):** `tools/test-runner/run.ps1 -Pack pr` (arrives with T09): unit, integration on LocalDB, Vitest, Playwright `@smoke` on Chromium.
+2. **Pre-PR (minutes):** `tools/test-runner/run.ps1 -Pack pr` (arrives with T09): unit, integration on LocalDB, Vitest, Playwright `@smoke` on Chromium. Until T09: `dotnet test ZenLead.IntegrationTests`, then `cd ZenLead.E2E; $env:E2E_START='1'; npx playwright test --grep @smoke` (it can reuse Azurite from `start-deps.ps1`: `npm run servers -- --no-azurite`).
 3. **Before merging a cross-feature change:** the earlier feature's suites from the "cross-feature touchpoints" table in [plans/phase-2-features/README.md](../../plans/phase-2-features/README.md). T09 turns that into `-Pack touchpoint -Feature F23`.
 4. **Manual smoke** ([local-smoke-checklist.md](local-smoke-checklist.md)) before demos and release candidates.
 

@@ -1,98 +1,54 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc.Controllers;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using ZenLead.Api;
 using ZenLead.Application.Abstractions;
 using ZenLead.Application.Dtos.Auth;
+using ZenLead.Tests.Api.Inventory;
 using ZenLead.Tests.Api.Support;
 
 namespace ZenLead.Tests.Api;
 
+/// <summary>
+/// Authorization rules over the whole route table. The expected auth class of every route lives in <c>endpoint-inventory.json</c> (T02);
+/// <c>EndpointInventoryTests</c> keeps that table equal to the mapped routes and their metadata. T04 adds the per-class runtime matrix.
+/// </summary>
 public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    /// <summary>Endpoints that may be called without a token. Later features add theirs (F29.3 finishes the list).</summary>
-    private static readonly HashSet<string> AnonymousAllowList =
-    [
-        "POST api/v1/auth/register",
-        "POST api/v1/auth/login",
-        "POST api/v1/auth/refresh",
-        // F20: registration picker and approval links (the token is the credential)
-        "GET api/v1/workspaces",
-        "GET api/v1/auth/approvals/{token}",
-        "POST api/v1/auth/approvals/{token}/approve",
-        "POST api/v1/auth/approvals/{token}/reject",
-        // F21: forgot/reset password (anonymous; the reset token is the credential)
-        "POST api/v1/auth/forgot-password",
-        "POST api/v1/auth/reset-password",
-        // F23: unsubscribe page (read-only GET) and the RFC 8058 one-click POST; the signed token is the credential
-        "GET api/v1/unsubscribe/{token}",
-        "POST api/v1/unsubscribe/{token}",
-        // F25: SendGrid Inbound Parse webhook; the shared secret in the query string is the credential
-        "POST api/v1/webhooks/sendgrid/inbound",
-        // F28: SendGrid signed Event Webhook; the ECDSA signature over timestamp + raw body is the credential
-        "POST api/v1/webhooks/sendgrid/events"
-    ];
-
     private static readonly HashSet<string?> KnownPolicies = [null, Policies.AnyUser, Policies.SuperAdminOnly];
-
-    private record ApiEndpoint(string Method, string Route, IReadOnlyList<IAuthorizeData> Authorize, bool AllowAnonymous)
-    {
-        public string Key => $"{Method} {Route}";
-        public bool IsTenantOnly => !AllowAnonymous && Authorize.Count > 0 && Authorize.All(a => a.Policy is null && a.Roles is null);
-        public bool IsSuperAdminOnly => Authorize.Any(a => a.Policy == Policies.SuperAdminOnly);
-
-        /// <summary>A concrete URL: route parameters replaced by a random guid.</summary>
-        public string Url => "/" + Regex.Replace(Route, @"\{[^}]+\}", Guid.NewGuid().ToString());
-    }
-
-    private IReadOnlyList<ApiEndpoint> ControllerEndpoints()
-        => factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
-            .OfType<RouteEndpoint>()
-            .Where(e => e.Metadata.GetMetadata<ControllerActionDescriptor>() is not null)
-            .SelectMany(e => (e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? ["GET"]).Select(m => new ApiEndpoint(
-                m, e.RoutePattern.RawText!.TrimStart('/'),
-                e.Metadata.GetOrderedMetadata<IAuthorizeData>(),
-                e.Metadata.GetMetadata<IAllowAnonymous>() is not null)))
-            .ToList();
 
     [Fact]
     public void Every_endpoint_is_explicitly_anonymous_or_guarded_by_a_known_policy()
     {
-        var endpoints = ControllerEndpoints();
+        var endpoints = EndpointInventory.Discover(factory.Services);
         Assert.NotEmpty(endpoints);
+        var table = EndpointInventory.Load().ToDictionary(e => e.Key);
 
         var problems = new List<string>();
         foreach (var e in endpoints)
         {
-            var anonymous = e.AllowAnonymous || e.Authorize.Count == 0;
-            if (anonymous)
+            if (e.CoarseAuth == AuthClass.Anonymous)
             {
-                if (!AnonymousAllowList.Contains(e.Key)) problems.Add($"{e.Key} is reachable without a token but is not in the anonymous allow-list.");
+                // reachable without a JWT: only allowed when the inventory names the credential that guards it instead
+                if (!table.TryGetValue(e.Key, out var row) || !row.IsAnonymousToJwt)
+                    problems.Add($"{e.Key} is reachable without a token but the inventory doesn't classify it as a credential-less route.");
             }
             else if (e.Authorize.Any(a => !KnownPolicies.Contains(a.Policy) || a.Roles is not null))
                 problems.Add($"{e.Key} uses an unknown policy or roles; use the default policy, Policies.AnyUser or Policies.SuperAdminOnly.");
         }
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
-
-        // the allow-list must not go stale either
-        Assert.All(AnonymousAllowList, key => Assert.Contains(endpoints, e => e.Key == key));
     }
 
     [Fact]
     public void Admin_routes_are_super_admin_only_and_tenant_routes_use_the_default_policy()
     {
-        var endpoints = ControllerEndpoints();
-        var admin = endpoints.Where(e => e.Route.StartsWith("api/v1/admin/")).ToList();
+        var endpoints = EndpointInventory.Discover(factory.Services);
+        var admin = endpoints.Where(e => e.Route.StartsWith("/api/v1/admin/")).ToList();
         Assert.NotEmpty(admin);
-        Assert.All(admin, e => Assert.True(e.IsSuperAdminOnly, e.Key));
-        Assert.All(endpoints.Where(e => e.Route.StartsWith("api/v1/leads") || e.Route.StartsWith("api/v1/workspaces/current")),
-            e => Assert.True(e.IsTenantOnly, e.Key));
+        Assert.All(admin, e => Assert.Equal(AuthClass.SuperAdminOnly, e.CoarseAuth));
+        Assert.All(endpoints.Where(e => e.Route.StartsWith("/api/v1/leads") || e.Route.StartsWith("/api/v1/workspaces/current")),
+            e => Assert.Equal(AuthClass.Tenant, e.CoarseAuth));
     }
 
     [Theory]
@@ -114,12 +70,12 @@ public class AuthorizationMatrixTests(ApiFactory factory) : IClassFixture<ApiFac
     {
         var (_, token) = await factory.CreateSuperAdminAsync();
         var client = factory.ClientFor(token);
-        var tenantEndpoints = ControllerEndpoints().Where(e => e.IsTenantOnly).ToList();
+        var tenantEndpoints = EndpointInventory.WithAuth(AuthClass.Tenant).ToList();
         Assert.NotEmpty(tenantEndpoints);
 
         foreach (var e in tenantEndpoints)
         {
-            var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(e.Method), e.Url));
+            var response = await client.SendAsync(new HttpRequestMessage(new HttpMethod(e.Method), e.SampleUrl()));
             Assert.True(response.StatusCode == HttpStatusCode.Forbidden, $"{e.Key} returned {(int)response.StatusCode} for the super admin");
         }
     }

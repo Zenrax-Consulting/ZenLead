@@ -13,6 +13,7 @@ using ZenLead.Infrastructure.Persistence;
 using ZenLead.Infrastructure.Testing;
 using ZenLead.Tests.Api.Support;
 using ZenLead.Tests.Support.Builders;
+using ZenLead.Tests.Api.Inventory;
 
 namespace ZenLead.Tests.Api;
 
@@ -37,6 +38,7 @@ public sealed class TestSupportEndpointsTests : IDisposable
     [InlineData("gate2")]
     [InlineData("inbox")]
     [InlineData("analytics")]
+    [EndpointTest("POST /api/v1/test/seed/{scenario}")]
     public async Task Seed_RunsTwiceWithoutColliding_AndReturnsWhatItPromises(string scenario)
     {
         var first = await SeedAsync(scenario);
@@ -133,6 +135,8 @@ public sealed class TestSupportEndpointsTests : IDisposable
     // ---------- recorded jobs ----------
 
     [Fact]
+    [EndpointTest("POST /api/v1/test/jobs/run-pending")]
+    [EndpointTest("GET /api/v1/test/jobs")]
     public async Task RunPending_ClassifiesThroughTheRealJob_WithTheFakeClassifier_AndLogsUsage()
     {
         var seed = await SeedAsync("gate2");
@@ -234,6 +238,7 @@ public sealed class TestSupportEndpointsTests : IDisposable
     }
 
     [Fact]
+    [EndpointTest("POST /api/v1/test/jobs/campaign-sender/run")]
     public async Task CampaignSender_RunsOnce_AndMailsADueEnrollmentToThePickupFolder()
     {
         var seed = await SeedAsync("gate2");
@@ -257,6 +262,9 @@ public sealed class TestSupportEndpointsTests : IDisposable
     // ---------- clock ----------
 
     [Fact]
+    [EndpointTest("GET /api/v1/test/clock")]
+    [EndpointTest("POST /api/v1/test/clock/advance")]
+    [EndpointTest("POST /api/v1/test/clock/set")]
     public async Task Clock_AdvanceAndSet_MoveTheAppsTimeProvider()
     {
         var before = await NowAsync("/api/v1/test/clock");

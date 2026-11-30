@@ -1,4 +1,8 @@
 @ZenLead.Api_HostAddress = http://localhost:5114
+# Paste once, used by every request below (log in first; the super admin token comes from logging in as the super admin)
+@token = paste-access-token
+@superAdminToken = paste-super-admin-access-token
+# One request block per row of ZenLead.Tests/Api/Inventory/endpoint-inventory.json; HttpFileCoverageTests lists any row missing here.
 
 ### Find a workspace (anonymous registration picker; id + name only)
 GET {{ZenLead.Api_HostAddress}}/api/v1/workspaces?q=zen
@@ -30,113 +34,113 @@ Content-Type: application/json
 
 ### Create lead
 POST {{ZenLead.Api_HostAddress}}/api/v1/leads
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Jane Doe", "email": "jane@example.com", "title": "CTO" }
 
 ### List leads
 GET {{ZenLead.Api_HostAddress}}/api/v1/leads
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Compose an email draft for a lead (needs a lead id from the create-lead response)
 POST {{ZenLead.Api_HostAddress}}/api/v1/ai/compose-email
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "leadId": "<paste lead id>", "context": "Met at a SaaS conference last week" }
 
 ### Send a test email to your own address (ops users only: Hangfire:AdminEmails)
 POST {{ZenLead.Api_HostAddress}}/api/v1/ops/test-email
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Set the workspace time zone (IANA id)
 PUT {{ZenLead.Api_HostAddress}}/api/v1/workspaces/current/time-zone
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "timeZone": "Asia/Dubai" }
 
 ### Super admin: list workspaces (log in as the super admin first; any other token gets 403)
 GET {{ZenLead.Api_HostAddress}}/api/v1/admin/workspaces
-Authorization: Bearer <paste super admin access token>
+Authorization: Bearer {{superAdminToken}}
 
 ### Super admin: create a workspace
 POST {{ZenLead.Api_HostAddress}}/api/v1/admin/workspaces
-Authorization: Bearer <paste super admin access token>
+Authorization: Bearer {{superAdminToken}}
 Content-Type: application/json
 
 { "name": "Zenrax", "adminEmail": "admin@example.com", "timeZone": "UTC" }
 
 ### Campaigns (F22): create a draft campaign (window is local time in the workspace zone unless timeZoneId overrides it)
 POST {{ZenLead.Api_HostAddress}}/api/v1/campaigns
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "name": "Spring outreach", "fromName": null, "dailySendCap": 30, "windowStart": "09:00", "windowEnd": "17:00", "sendDays": "Weekdays", "timeZoneId": null }
 
 ### Campaigns: list (newest first, with enrollment counts)
 GET {{ZenLead.Api_HostAddress}}/api/v1/campaigns
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Campaigns: get one with steps and counts
 GET {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Campaigns: add a step (step 1 must have delayDays 0; later steps count calendar days after the previous send)
 POST {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/steps
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "delayDays": 0, "subjectTemplate": "Quick question, {{firstName|there}}", "bodyTemplate": "Hi {{firstName|there}},\n\nI noticed {{company|your team}}...", "useAiPersonalisation": false }
 
 ### Campaigns: edit a step (always allowed)
 PUT {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/steps/<step id>
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "delayDays": 3, "subjectTemplate": "Following up", "bodyTemplate": "Hi {{firstName|there}}, just bumping this.", "useAiPersonalisation": false }
 
 ### Campaigns: delete a step (409 step_in_use once a lead has passed it)
 DELETE {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/steps/<step id>
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Campaigns: reorder steps (every step id exactly once)
 POST {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/steps/reorder
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "orderedStepIds": ["<step id>", "<step id>"] }
 
 ### Campaigns: preview a step for a lead (unsubscribe link is a placeholder)
 POST {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/preview
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "leadId": "<lead id>", "stepId": "<step id>" }
 
 ### Campaigns: enroll leads — dry run first (same counts, writes nothing); send either leadIds or filter
 POST {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/enroll
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "leadIds": ["<lead id>"], "filter": null, "dryRun": true }
 
 ### Campaigns: list enrollments (status optional)
 GET {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/enrollments?page=1&pageSize=25
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Campaigns: activate (409 { problems: [...] } until valid and Email:DomainVerified=true)
 POST {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/activate
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Campaigns: pause
 POST {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/pause
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### AI: token usage and this month's budget (F23.3) — budget.state is Ok | Warning | Exceeded
 GET {{ZenLead.Api_HostAddress}}/api/v1/ai/token-usage
-Authorization: Bearer <paste access token>
+Authorization: Bearer {{token}}
 
 ### Unsubscribe (public, F23): what the landing page shows — read-only, never changes anything
 GET {{ZenLead.Api_HostAddress}}/api/v1/unsubscribe/<token from an email footer>
@@ -173,3 +177,232 @@ Content-Disposition: form-data; name="headers"
 
 Message-ID: <manual-test-0001@example.com>
 --ZenLeadBoundary--
+
+### ================= Auth (F20, F21) =================
+
+### Reject a registration (approval link from the admin's email)
+POST {{ZenLead.Api_HostAddress}}/api/v1/auth/approvals/{{approvalToken}}/reject
+
+### Forgot password (same 200 whether or not the address has an account; the link is printed by the Log email sender)
+POST {{ZenLead.Api_HostAddress}}/api/v1/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "owner@acme.test" }
+
+### Reset password (token from the reset email; 204, every session is signed out)
+POST {{ZenLead.Api_HostAddress}}/api/v1/auth/reset-password
+Content-Type: application/json
+
+{ "token": "paste-token-from-email", "newPassword": "N3w-Passw0rd!" }
+
+### Change password (any signed-in user, super admin included; returns a fresh session)
+POST {{ZenLead.Api_HostAddress}}/api/v1/auth/change-password
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "currentPassword": "Passw0rd!", "newPassword": "N3w-Passw0rd!" }
+
+### ================= Workspace =================
+
+### The caller's workspace (id + name)
+GET {{ZenLead.Api_HostAddress}}/api/v1/workspaces/current
+Authorization: Bearer {{token}}
+
+### ================= Leads & companies (F11, F13) =================
+
+@leadId = paste-lead-id
+
+### List leads: paging (pageSize 1..100), sort name|email|status|company|createdAt (prefix - for descending), filters
+GET {{ZenLead.Api_HostAddress}}/api/v1/leads?page=1&pageSize=25&sort=-createdAt&status=New&q=acme
+Authorization: Bearer {{token}}
+
+### Get one lead (404 for another workspace's id)
+GET {{ZenLead.Api_HostAddress}}/api/v1/leads/{{leadId}}
+Authorization: Bearer {{token}}
+
+### Update a lead (status transitions are checked: 409 when not allowed)
+PUT {{ZenLead.Api_HostAddress}}/api/v1/leads/{{leadId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Jane Doe", "title": "VP Engineering", "status": "Contacted", "companyName": "Acme", "companyDomain": "acme.test" }
+
+### Delete a lead (soft delete, 204)
+DELETE {{ZenLead.Api_HostAddress}}/api/v1/leads/{{leadId}}
+Authorization: Bearer {{token}}
+
+### Search companies (at most 20)
+GET {{ZenLead.Api_HostAddress}}/api/v1/companies?q=acme
+Authorization: Bearer {{token}}
+
+### Get one company
+GET {{ZenLead.Api_HostAddress}}/api/v1/companies/paste-company-id
+Authorization: Bearer {{token}}
+
+### ================= CSV import (F15) =================
+
+@batchId = paste-batch-id
+
+### Upload a CSV (multipart, .csv only, at most 10 MB): batch id, headers, sample rows and a guessed mapping
+POST {{ZenLead.Api_HostAddress}}/api/v1/leads/import
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=ZenLeadCsv
+
+--ZenLeadCsv
+Content-Disposition: form-data; name="file"; filename="leads.csv"
+Content-Type: text/csv
+
+First,Last,Email,Company
+Jane,Doe,jane@acme.test,Acme
+--ZenLeadCsv--
+
+### Start the import with a column mapping (202; 409 if already started)
+POST {{ZenLead.Api_HostAddress}}/api/v1/leads/import/{{batchId}}/start
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "firstName": "First", "lastName": "Last", "email": "Email", "companyName": "Company" }
+
+### Import progress
+GET {{ZenLead.Api_HostAddress}}/api/v1/leads/import/{{batchId}}/status
+Authorization: Bearer {{token}}
+
+### Skipped and invalid rows as a CSV download
+GET {{ZenLead.Api_HostAddress}}/api/v1/leads/import/{{batchId}}/errors
+Authorization: Bearer {{token}}
+
+### ================= Discovery (F14) =================
+
+@profileId = paste-profile-id
+
+### Target profiles: list
+GET {{ZenLead.Api_HostAddress}}/api/v1/target-profiles
+Authorization: Bearer {{token}}
+
+### Target profiles: create
+POST {{ZenLead.Api_HostAddress}}/api/v1/target-profiles
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "CTOs in the UK", "criteria": { "jobTitles": ["CTO"], "industries": [], "countries": ["GB"], "companySizeMin": null, "companySizeMax": null, "companyDomains": [] } }
+
+### Target profiles: update
+PUT {{ZenLead.Api_HostAddress}}/api/v1/target-profiles/{{profileId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "CTOs in the UK and IE", "criteria": { "jobTitles": ["CTO"], "industries": [], "countries": ["GB", "IE"], "companySizeMin": null, "companySizeMax": null, "companyDomains": [] } }
+
+### Target profiles: delete
+DELETE {{ZenLead.Api_HostAddress}}/api/v1/target-profiles/{{profileId}}
+Authorization: Bearer {{token}}
+
+### Target profiles: suggest one from existing leads (nothing is saved)
+POST {{ZenLead.Api_HostAddress}}/api/v1/target-profiles/from-leads
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "leadIds": ["{{leadId}}"], "onlyReplied": false }
+
+### Start a discovery run (202 + Location; 409 while another run is in progress; maxLeads 1..LeadSource:MaxLeadsPerRun)
+POST {{ZenLead.Api_HostAddress}}/api/v1/target-profiles/{{profileId}}/runs
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "maxLeads": 25 }
+
+### Discovery runs: recent runs (optionally for one profile)
+GET {{ZenLead.Api_HostAddress}}/api/v1/discovery/runs?targetProfileId={{profileId}}
+Authorization: Bearer {{token}}
+
+### Discovery runs: one run's progress
+GET {{ZenLead.Api_HostAddress}}/api/v1/discovery/runs/paste-run-id
+Authorization: Bearer {{token}}
+
+### Discovery credits this month
+GET {{ZenLead.Api_HostAddress}}/api/v1/discovery/credits
+Authorization: Bearer {{token}}
+
+### ================= Campaigns extras (F22, F24) =================
+
+### Campaigns: update settings
+PUT {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Spring outreach", "fromName": null, "dailySendCap": 40, "windowStart": "09:00", "windowEnd": "17:00", "sendDays": "Weekdays", "timeZoneId": null }
+
+### Campaigns: the sending identity and whether its domain is verified
+GET {{ZenLead.Api_HostAddress}}/api/v1/campaigns/sender
+Authorization: Bearer {{token}}
+
+### Campaigns: AI call/cost estimate before activating
+GET {{ZenLead.Api_HostAddress}}/api/v1/campaigns/<campaign id>/activation-preview
+Authorization: Bearer {{token}}
+
+### ================= Inbox (F27) =================
+
+@threadId = paste-thread-id
+
+### Threads (filters: classification, unread, needsReview, campaignId, q)
+GET {{ZenLead.Api_HostAddress}}/api/v1/inbox/threads?page=1&pageSize=25&unread=true
+Authorization: Bearer {{token}}
+
+### One conversation (opening it marks it read)
+GET {{ZenLead.Api_HostAddress}}/api/v1/inbox/threads/{{threadId}}
+Authorization: Bearer {{token}}
+
+### Mark read / unread
+POST {{ZenLead.Api_HostAddress}}/api/v1/inbox/threads/{{threadId}}/read
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "isRead": false }
+
+### Reply (201; the same clientRequestId again returns the same message with 200)
+POST {{ZenLead.Api_HostAddress}}/api/v1/inbox/threads/{{threadId}}/reply
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "clientRequestId": "6f9619ff-8b86-d011-b42d-00cf4fc964ff", "body": "Thanks, does Tuesday work?" }
+
+### Reclassify (Interested | NotInterested | Unsubscribe | OutOfOffice)
+POST {{ZenLead.Api_HostAddress}}/api/v1/inbox/threads/{{threadId}}/classification
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "classification": "Interested" }
+
+### Unread count for the nav badge
+GET {{ZenLead.Api_HostAddress}}/api/v1/inbox/unread-count
+Authorization: Bearer {{token}}
+
+### ================= Analytics (F28) =================
+
+### Workspace summary (from/to are local days yyyy-MM-dd; default the last 30 days, at most 366)
+GET {{ZenLead.Api_HostAddress}}/api/v1/analytics/workspace/summary?from=2026-11-01&to=2026-11-27
+Authorization: Bearer {{token}}
+
+### One campaign's summary
+GET {{ZenLead.Api_HostAddress}}/api/v1/analytics/campaigns/<campaign id>/summary
+Authorization: Bearer {{token}}
+
+### ================= Ops =================
+
+### Can I open the job dashboard?
+GET {{ZenLead.Api_HostAddress}}/api/v1/ops/status
+Authorization: Bearer {{token}}
+
+### Get the Hangfire dashboard cookie (ops users only), then open /hangfire in the same browser
+POST {{ZenLead.Api_HostAddress}}/api/v1/ops/hangfire-session
+Authorization: Bearer {{token}}
+
+### ================= Webhooks (F28) =================
+
+### Event Webhook: needs a valid ECDSA signature over timestamp + body (see README); unsigned is 401
+POST {{ZenLead.Api_HostAddress}}/api/v1/webhooks/sendgrid/events
+X-Twilio-Email-Event-Webhook-Timestamp: paste-timestamp
+X-Twilio-Email-Event-Webhook-Signature: paste-signature
+Content-Type: application/json
+
+[{ "event": "delivered", "email": "jane@example.com", "timestamp": 1764200000, "sg_event_id": "manual-1" }]
