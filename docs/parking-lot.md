@@ -120,7 +120,6 @@ Saved mapping templates, re-mapping a started import, Excel files, an import his
 Found while writing the E2E suite. Each one is pinned by a test (a `test.fixme` where the UI can't do it yet), so un-fixme the test when the item is fixed.
 
 ### Bugs
-- [ ] **New campaign dialog doesn't create anything.** The campaigns feature imports only `ReactiveFormsModule` (through `SharedModule`), so `<form (ngSubmit)>` without `[formGroup]` in `NewCampaignDialog`, and in the campaign picker's "New campaign" form, has no `NgForm`. Pressing Create does a native form submit: the page reloads and no `POST /campaigns` is sent. Fix: import `FormsModule` in the campaigns modules, or bind the forms with `[formGroup]`. Pinned by `ZenLead.E2E/tests/campaigns/new-campaign.spec.ts` (both `fixme`). Until then the E2E specs and the Gate 2 journey create campaigns through the API.
 - [ ] **T00 seed steps use an unknown token.** `SeedScenarios.Steps` writes `{{first_name}}`, but the renderer only knows `{{firstName}}`. Seeded draft campaigns can't be activated, and the seeded inbox campaign's waiting enrollments get step 2 sent (whenever any test runs the sender) with the token unfilled.
 
 ### Behaviour to confirm

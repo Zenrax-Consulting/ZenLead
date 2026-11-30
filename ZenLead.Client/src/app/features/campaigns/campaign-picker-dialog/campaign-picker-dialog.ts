@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { FormControl, Validators } from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatDialogRef } from '@angular/material/dialog';
 import { CampaignListItem, defaultCampaignRequest } from '../campaigns.models';
 import { CampaignsService } from '../campaigns.service';
@@ -22,10 +22,10 @@ export interface PickedCampaign { id: string; name: string; }
         </a>
       </mat-nav-list>
       <p *ngIf="!loading && !campaigns.length && !error" class="muted">No open campaigns yet.</p>
-      <form class="new" (ngSubmit)="createNew()">
+      <form class="new" [formGroup]="form" (ngSubmit)="createNew()">
         <mat-form-field appearance="outline">
           <mat-label>New campaign name</mat-label>
-          <input matInput [formControl]="name" maxlength="200">
+          <input matInput formControlName="name" maxlength="200">
         </mat-form-field>
         <button mat-stroked-button type="submit" [disabled]="name.invalid || creating">New campaign</button>
       </form>
@@ -38,7 +38,11 @@ export class CampaignPickerDialog implements OnInit {
   loading = true;
   creating = false;
   error: string | null = null;
-  name = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] });
+  // [formGroup] attaches the form directive so (ngSubmit) fires; SharedModule has no FormsModule (no NgForm).
+  form = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] })
+  });
+  get name() { return this.form.controls.name; }
 
   constructor(private service: CampaignsService, private dialogRef: MatDialogRef<CampaignPickerDialog, PickedCampaign>,
               private cdr: ChangeDetectorRef) {}

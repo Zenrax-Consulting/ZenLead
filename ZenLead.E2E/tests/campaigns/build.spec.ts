@@ -4,7 +4,7 @@ import { createCampaign } from '../../support/campaigns';
 test('build a 3-step campaign: timeline, token insert, reorder, delete, preview with fallback, AI draft @regression @critical @F24', async ({ page, pages, seed, loggedInAs, api }) => {
   const s = await seed('gate2');
   const creds = { email: s.workspaces.main.adminEmail, password: s.workspaces.main.adminPassword };
-  // created without steps through the API: the New campaign dialog is broken (campaigns/new-campaign.spec.ts)
+  // created without steps through the API (the dialog itself is covered by campaigns/new-campaign.spec.ts)
   const created = await createCampaign(await api.loginAs(creds), 'Builder test', []);
   await loggedInAs(creds, '/campaigns');
   await pages.campaigns.goto();
