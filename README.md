@@ -11,6 +11,8 @@ AI-powered cold-outreach SaaS. Phase 1 (proof of concept): register a workspace,
 
 ## Local setup
 
+Shortcut: `tools\local-env\doctor.ps1` checks everything below and prints a fix for each gap, and the other scripts in `tools/local-env/` reset the database, start Azurite and the app, and seed demo data. See [docs/testing/local-env.md](docs/testing/local-env.md).
+
 All secrets live in `dotnet user-secrets` (never `appsettings.json`). From the repo root:
 
 ```

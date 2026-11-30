@@ -146,3 +146,10 @@ API contract gaps that T02's tests pin. The full table, with targets, is in [tes
 - [ ] F-11: there's no `POST /auth/logout`, so a signed-out user's refresh token stays valid.
 - [ ] F-02 / F-03 / F-06 / F-09: smaller error-format inconsistencies (`{code,message}` vs problem+json, PascalCase error keys, the CSV mapping problem has no traceId, an unreachable analytics message).
 - [ ] T02 §4 black-box Playwright API specs (`auth`, `tenancy`, `rate-limits`, `spa-fallback`, `webhooks`): a follow-up PR on top of T07's `ZenLead.E2E` project.
+
+## Testing (T01 local environment)
+
+### Known gaps / follow-ups
+- [ ] `ng build` (Angular 21, Node 24.14, esbuild 0.28.1, Windows) writes `dist/` and prints `Output location:` but never exits: its `esbuild.exe --service --ping` child keeps node alive. So `dotnet publish ZenLead.Api` hangs at `> ng build` (the esproj runs `npm run build` on publish). `tools/local-env/start-app.ps1 -Published` works around it (it watches the build and passes `-p:PublishCommand=rem`). F30's CI publish needs a fix or the same workaround. Check it on a Linux runner, and try a newer Angular/esbuild before adding a workaround.
+- [ ] `seed.ps1` uses ports 5198/4301 so it can run next to Playwright (5199/4300). T00/T07 own the 5199/4300 numbers; keep them in sync if either changes.
+- [ ] `start-app.ps1 -Published` runs in the `E2E` environment by default, because `Production` rejects the fake AI, fake lead source and the Log/Pickup email providers. T06 wants the published build with Hangfire **on** and fakes, which `StartupConfiguration` doesn't allow in either environment. T06 must choose a mode (for example, a validated `Perf` environment).

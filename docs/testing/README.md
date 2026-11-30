@@ -4,6 +4,8 @@ How ZenLead is tested, and where things go. The plan is [plans/testing-plan.md](
 
 ## Run
 
+Local environment scripts (doctor, reset DB, start dependencies/app, seed data, stop) are in `tools/local-env/`; see [local-env.md](local-env.md). The manual smoke path for F1–F28 is [local-smoke-checklist.md](local-smoke-checklist.md).
+
 | What | Command | Needs |
 |---|---|---|
 | Backend unit + API tests | `dotnet test ZenLead.Tests` | nothing (SQLite in memory) |
@@ -16,6 +18,7 @@ How ZenLead is tested, and where things go. The plan is [plans/testing-plan.md](
 | Azurite tests only | `dotnet test ZenLead.IntegrationTests --filter Category=Azurite` | Azurite running |
 | E2E (T07) | `cd ZenLead.E2E; $env:E2E_START='1'; npx playwright test` (smoke: `--grep @smoke`) — see [ZenLead.E2E/README.md](../../ZenLead.E2E/README.md) | LocalDB, Azurite, Node |
 | Browser matrix (T08) | extra Playwright projects in `ZenLead.E2E` | arrives with T08 |
+| Local environment (T01) | `tools/local-env/doctor.ps1`, `start-deps.ps1`, `start-app.ps1 [-Published]`, `seed.ps1` | LocalDB, Node; see [local-env.md](local-env.md) |
 | Packs (T09) | `tools/test-runner/run.ps1 -Pack smoke\|regression\|release` | arrives with T09 |
 
 ## Integration tests (T03)
