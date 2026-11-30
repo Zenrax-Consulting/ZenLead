@@ -106,3 +106,10 @@ Saved mapping templates, re-mapping a started import, Excel files, an import his
 
 ### Known gaps / follow-ups
 - [ ] Several call sites still use `DateTime.UtcNow` instead of `TimeProvider`: JWT expiry (`JwtTokenGenerator`), refresh tokens (`RefreshTokenService`), and `CreatedAt`/`UpdatedAt` stamps in `LeadIngestionService`, `EfTokenUsageTracker`, `CampaignRepository`, `CsvImportRepository`, `LeadIngestionStore`, `LeadRepository`, `TargetProfileRepository`, `WorkspaceRepository`, `AppUser` and `TargetProfilesController`. The E2E test clock (T00) doesn't move them, so E2E tests must not assert on these stamps after advancing the clock. Move them to `TimeProvider` when they're next touched (candidate for F29).
+
+## Testing (T01 local environment)
+
+### Known gaps / follow-ups
+- [ ] `ng build` (Angular 21, Node 24.14, esbuild 0.28.1, Windows) writes `dist/` and prints `Output location:` but never exits: its `esbuild.exe --service --ping` child keeps node alive. So `dotnet publish ZenLead.Api` hangs at `> ng build` (the esproj runs `npm run build` on publish). `tools/local-env/start-app.ps1 -Published` works around it (it watches the build and passes `-p:PublishCommand=rem`). F30's CI publish needs a fix or the same workaround. Check it on a Linux runner, and try a newer Angular/esbuild before adding a workaround.
+- [ ] `seed.ps1` uses ports 5198/4301 so it can run next to Playwright (5199/4300). T00/T07 own the 5199/4300 numbers; keep them in sync if either changes.
+- [ ] `start-app.ps1 -Published` runs in the `E2E` environment by default, because `Production` rejects the fake AI, fake lead source and the Log/Pickup email providers. T06 wants the published build with Hangfire **on** and fakes, which `StartupConfiguration` doesn't allow in either environment. T06 must choose a mode (for example, a validated `Perf` environment).
