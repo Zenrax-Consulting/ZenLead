@@ -12,7 +12,8 @@ How ZenLead is tested, and where things go. The plan is [plans/testing-plan.md](
 | Integration (T03) | `dotnet test ZenLead.IntegrationTests` | LocalDB. Azurite for the blob tests (they skip with a message without it) |
 | Integration on Docker SQL Server | `$env:ZENLEAD_TEST_SQL='container'; dotnet test ZenLead.IntegrationTests` | Docker (the F30 Linux CI path) |
 | Azurite tests only | `dotnet test ZenLead.IntegrationTests --filter Category=Azurite` | Azurite running |
-| E2E / browser (T07, T08) | the API in the `E2E` environment (see the root README) plus the Playwright suite | LocalDB, Azurite (arrives with T07) |
+| E2E (T07) | `cd ZenLead.E2E; $env:E2E_START='1'; npx playwright test` (smoke: `--grep @smoke`) — see [ZenLead.E2E/README.md](../../ZenLead.E2E/README.md) | LocalDB, Azurite, Node |
+| Browser matrix (T08) | extra Playwright projects in `ZenLead.E2E` | arrives with T08 |
 | Packs (T09) | `tools/test-runner/run.ps1 -Pack smoke\|regression\|release` | arrives with T09 |
 
 ## Integration tests (T03)
@@ -50,3 +51,4 @@ Fixtures in `ZenLead.IntegrationTests/Support/`, reusable by T05, T06 and T10:
 ## Evidence
 
 Manual and scripted checks record their output under `docs/testing/evidence/<date>-<check>/` (screenshots, `results.json`).
+The Gate 2 journey (`ZenLead.E2E/tests/journeys/gate2-loop.spec.ts`) writes a screenshot per step to `ZenLead.E2E/test-results/gate2/<run id>/`; copy them here when they're needed as UAT evidence.

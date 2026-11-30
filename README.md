@@ -118,6 +118,8 @@ It uses the LocalDB database `ZenLeadE2E` and needs Azurite running for CSV uplo
 | `POST /api/v1/test/jobs/campaign-sender/run` | One run of the campaign sender |
 | `GET /api/v1/test/clock` · `POST /api/v1/test/clock/advance {"minutes":n}` · `POST /api/v1/test/clock/set {"utc":"…"}` | Read and move the app's clock |
 
+The Playwright suite in `ZenLead.E2E/` starts all of this itself (`$env:E2E_START='1'; npx playwright test`) and generates the secrets above into `ZenLead.E2E/.env.e2e`; see [ZenLead.E2E/README.md](ZenLead.E2E/README.md). The E2E config sets `Email:DomainVerified=true` so campaigns can be activated.
+
 The fake reply classifier reads markers in the reply text: `[[unsubscribe]]`, `[[ooo]]`, `[[not-interested]]`, `[[review]]` (an uncertain unsubscribe that needs review); anything else is Interested.
 
 ## Notes

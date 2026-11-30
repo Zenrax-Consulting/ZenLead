@@ -127,3 +127,15 @@ npx playwright test --grep @smoke                                      # smoke
 npx playwright test tests/journeys/gate2-loop.spec.ts --headed         # watch the Gate 2 loop
 npx playwright show-report
 ```
+
+## Implementation notes (2026-11-30)
+Where the built suite differs from the sections above, and why:
+- **Sign-in fixture.** No `setup` project or storage-state files: `loggedInAs(creds)` logs in through the API and puts the refresh token in `localStorage` before the app boots, so the app's own silent refresh signs the page in. This is faster and needs no files on disk. The login form is still covered by `smoke`, `auth/login-logout` and the journeys.
+- **Readiness URL.** There is no `/api/v1/health`; the API web server is ready when `GET /api/v1/test/clock` answers (it also proves the E2E environment is active).
+- **Secrets.** Generated into `ZenLead.E2E/.env.e2e` (git-ignored) and shared by the API process and the tests; `.env.e2e.example` documents them.
+- **Page objects** are one class per screen, grouped in one file per area (`pages/auth.pages.ts`, `leads.pages.ts`, …). No `data-testid` was added: role/label selectors plus a few stable ids and classes were enough. The three places where Material markup hid the accessible name are listed in `docs/parking-lot.md` for T08.
+- **Shared state.** The app clock and the campaign sender are shared by parallel tests, so only one spec moves the clock (to an absolute time), and helper campaigns send all day, every day. See `ZenLead.E2E/README.md`.
+- **Campaign creation** goes through the API in the specs and in the Gate 2 journey, because the New campaign dialog is broken (bug in `docs/parking-lot.md`, pinned by `campaigns/new-campaign.spec.ts` as `fixme`).
+- **Caps.** The AI budget banner and the discovery credit cap are process-wide config, so their UI states are driven by answering the usage/credits calls in the test (`page.route`), not by spending the cap.
+- **`tools/gate1-rehearsal`** is kept for now (decision 2026-11-27); `journeys/gate1-regression.spec.ts` covers its steps, so it can be deleted in a later PR.
+- `config.webServer` also starts Azurite with `E2E_START=1` (skip with `E2E_AZURITE=0`). The E2E config sets `Email:DomainVerified=true` (`appsettings.E2E.json`); without it no campaign can be activated in E2E.
