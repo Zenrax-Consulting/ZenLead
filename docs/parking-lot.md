@@ -134,3 +134,15 @@ Found while writing the E2E suite. Each one is pinned by a test (a `test.fixme` 
 ### Not testable in E2E (covered elsewhere)
 - [ ] F29.6 expired-session message on the login page doesn't exist yet (`tests/auth/session-refresh.spec.ts`, `fixme`).
 - [ ] Hangfire is off in the E2E environment, so the "Job dashboard" flow (`tests/discovery/hangfire-access.spec.ts`, `fixme`) needs a Development-environment check (T10) or stays with the API tests.
+
+## Testing (T02 API testing)
+
+API contract gaps that T02's tests pin. The full table, with targets, is in [testing/api-contract-findings.md](testing/api-contract-findings.md). These are F29 candidates.
+
+### Known gaps / follow-ups
+- [ ] F-10: `GET /api/**` with no matching route returns `index.html` (200 `text/html`) through the SPA fallback, instead of a 404 problem.
+- [ ] F-01: no ProblemDetails or exception handler. Auth 401/403, 429, 415 and unhandled 500s have empty bodies.
+- [ ] F-04: `DateTime`s read from the database serialise without `Z`, because there's no UTC value converter.
+- [ ] F-11: there's no `POST /auth/logout`, so a signed-out user's refresh token stays valid.
+- [ ] F-02 / F-03 / F-06 / F-09: smaller error-format inconsistencies (`{code,message}` vs problem+json, PascalCase error keys, the CSV mapping problem has no traceId, an unreachable analytics message).
+- [ ] T02 §4 black-box Playwright API specs (`auth`, `tenancy`, `rate-limits`, `spa-fallback`, `webhooks`): a follow-up PR on top of T07's `ZenLead.E2E` project.

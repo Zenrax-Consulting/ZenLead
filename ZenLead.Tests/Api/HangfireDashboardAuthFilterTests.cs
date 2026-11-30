@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ZenLead.Api;
 using ZenLead.Api.Controllers.V1;
+using ZenLead.Tests.Api.Inventory;
 
 namespace ZenLead.Tests.Api;
 
@@ -33,10 +34,12 @@ public class HangfireDashboardAuthFilterTests
         => _dp.CreateProtector(HangfireDashboardAuthFilter.Purpose).Protect(expires.ToUnixTimeSeconds().ToString());
 
     [Fact]
+    [EndpointTest("GET /hangfire")]
     public async Task NoCookie_IsDenied()
         => Assert.False(await new HangfireDashboardAuthFilter(_dp).AuthorizeAsync(ContextWithCookie(null)));
 
     [Fact]
+    [EndpointTest("GET /hangfire")]
     public async Task ValidCookie_IsAllowed()
         => Assert.True(await new HangfireDashboardAuthFilter(_dp).AuthorizeAsync(ContextWithCookie(Cookie(DateTimeOffset.UtcNow.AddMinutes(5)))));
 

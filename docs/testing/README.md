@@ -7,6 +7,8 @@ How ZenLead is tested, and where things go. The plan is [plans/testing-plan.md](
 | What | Command | Needs |
 |---|---|---|
 | Backend unit + API tests | `dotnet test ZenLead.Tests` | nothing (SQLite in memory) |
+| API contract tests only (T02) | `dotnet test ZenLead.Tests --filter FullyQualifiedName~ZenLead.Tests.Api` | nothing |
+| Accept an intended API contract change | `$env:UPDATE_SNAPSHOTS='1'; dotnet test ZenLead.Tests --filter FullyQualifiedName~OpenApiSnapshotTests` then commit `ZenLead.Tests/Api/openapi.snapshot.json` | nothing |
 | Angular unit tests | `cd ZenLead.Client; npm test` | Node |
 | Live AI check | `$env:RUN_LIVE_AI='1'; dotnet test ZenLead.Tests --filter Category=Live` | a real `OpenAI:ApiKey` (costs money) |
 | Integration (T03) | `dotnet test ZenLead.IntegrationTests` | LocalDB. Azurite for the blob tests (they skip with a message without it) |
@@ -35,6 +37,15 @@ Fixtures in `ZenLead.IntegrationTests/Support/`, reusable by T05, T06 and T10:
 
 - **xUnit** `[Trait("Category", TestCategories.X)]`: `Integration`, `Azurite`, `Performance`, `Live`. Untagged means unit, and runs by default. `Live` never runs in a default command.
 - **Playwright** tags in test titles: `@smoke`, `@regression`, `@critical`, `@a11y`, `@visual`, plus a feature tag `@F11`…`@F28` / `@P1`. A test can carry several.
+
+## API testing (T02)
+
+- **Endpoint inventory:** `ZenLead.Tests/Api/Inventory/endpoint-inventory.json` lists every route, its auth class and its rate-limit policy. A new route fails the build until it's classified and has a contract test. Shape and rules: [endpoint-inventory.md](endpoint-inventory.md).
+- **Contract tests:** `ZenLead.Tests/Api/Contracts/`, one file per area, through `ContractApiFactory` (fake AI, in-memory blobs, generous rate limits). Each test is tagged `[EndpointTest("METHOD /route")]`. Responses are checked with `ApiAssert`: problem+json with `traceId`, camelCase, ISO-8601 dates.
+- **OpenAPI snapshot:** `OpenApiSnapshotTests` compares `/openapi/v1.json` with `ZenLead.Tests/Api/openapi.snapshot.json`.
+- **Manual requests:** `ZenLead.Api/ZenLead.Api.http` has a block per inventory row. `HttpFileCoverageTests` warns about rows it's missing.
+- **Gaps found:** [api-contract-findings.md](api-contract-findings.md) (F-01…F-11), pinned by the tests for F29 to fix.
+- **Black-box API suite** (Playwright `request`, `ZenLead.E2E/tests/api/`): follows in a separate PR once T07's `ZenLead.E2E` project is on `master`.
 
 ## Test data
 
