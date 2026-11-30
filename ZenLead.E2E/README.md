@@ -84,7 +84,6 @@ Every test has exactly one of `@smoke` or `@regression`; `@critical` marks the P
 
 | Test | Why |
 |---|---|
-| `campaigns/new-campaign.spec.ts` (2) | Bug: the New campaign dialog and the picker's "New campaign" form do a native submit (no `FormsModule`). Other specs create campaigns through the API meanwhile |
 | `auth/session-refresh.spec.ts`: expired-session message | F29.6 not built |
 | `discovery/hangfire-access.spec.ts` (2) | Hangfire is off in E2E |
 

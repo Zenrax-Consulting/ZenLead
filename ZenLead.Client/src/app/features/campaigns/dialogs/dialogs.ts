@@ -1,5 +1,5 @@
 import { Component, Inject } from '@angular/core';
-import { FormControl, Validators } from '@angular/forms';
+import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ActivationPreview, ActivationProblem, SenderStatus } from '../campaigns.models';
 import { formatUsd } from '../format';
@@ -11,11 +11,11 @@ import { formatUsd } from '../format';
   standalone: false,
   template: `
     <h2 mat-dialog-title>New campaign</h2>
-    <form (ngSubmit)="create()">
+    <form [formGroup]="form" (ngSubmit)="create()">
       <mat-dialog-content>
         <mat-form-field appearance="outline" class="full">
           <mat-label>Campaign name</mat-label>
-          <input matInput [formControl]="name" maxlength="200" cdkFocusInitial>
+          <input matInput formControlName="name" maxlength="200" cdkFocusInitial>
         </mat-form-field>
       </mat-dialog-content>
       <mat-dialog-actions align="end">
@@ -26,7 +26,11 @@ import { formatUsd } from '../format';
   styles: ['.full { width: 100%; }']
 })
 export class NewCampaignDialog {
-  name = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] });
+  // [formGroup] attaches the form directive so (ngSubmit) fires; SharedModule has no FormsModule (no NgForm).
+  form = new FormGroup({
+    name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/\S/)] })
+  });
+  get name() { return this.form.controls.name; }
   constructor(private ref: MatDialogRef<NewCampaignDialog, string>) {}
   create(): void { if (this.name.valid) this.ref.close(this.name.value.trim()); }
 }

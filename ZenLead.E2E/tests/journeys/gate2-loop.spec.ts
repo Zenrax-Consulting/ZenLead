@@ -96,8 +96,8 @@ test('Gate 2 loop: workspace → register → approve → reset → discovery + 
     await shot('csv-imported');
   });
 
-  // 7. campaign with an AI-personalised step; created through the API because the New campaign dialog is broken
-  //    (campaigns/new-campaign.spec.ts), then built, enrolled and activated in the UI.
+  // 7. campaign with an AI-personalised step; created through the API (the New campaign dialog is
+  //    covered by campaigns/new-campaign.spec.ts), then built, enrolled and activated in the UI.
   const user = await api.loginAs({ email: admin.email, password: admin.password });
   const campaign = await createCampaign(user, 'Gate 2 outreach', [], { start: '09:00', end: '17:00', days: 'Weekdays' });
   await test.step('build, enroll and activate the campaign', async () => {
